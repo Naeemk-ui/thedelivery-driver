@@ -155,11 +155,15 @@ class ProfileController extends GetxController implements GetxService {
   }
 
   Future<void> getOnboarding() async {
+    if (_onboardingLoading) return;
     _onboardingLoading = true;
     update();
-    _onboarding = await profileServiceInterface.getOnboarding();
-    _onboardingLoading = false;
-    update();
+    try {
+      _onboarding = await profileServiceInterface.getOnboarding();
+    } finally {
+      _onboardingLoading = false;
+      update();
+    }
   }
 
   Future<void> setOnboardingConsent(bool consent) async {

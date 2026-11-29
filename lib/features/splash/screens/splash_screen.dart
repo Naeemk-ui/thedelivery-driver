@@ -29,9 +29,6 @@ class SplashScreenState extends State<SplashScreen> {
   void initState() {
     super.initState();
 
-    if(Get.find<AuthController>().isLoggedIn()) {
-      Get.find<ProfileController>().getProfile();
-    }
 
     bool firstTime = true;
     _onConnectivityChanged = Connectivity().onConnectivityChanged.listen((List<ConnectivityResult> result) {
@@ -113,8 +110,13 @@ class SplashScreenState extends State<SplashScreen> {
   }
 
   Future<void> _handleDefaultRouting() async {
-    if (Get.find<AuthController>().isLoggedIn()) {
-      Get.find<AuthController>().updateToken();
+    final authController = Get.find<AuthController>();
+    if (authController.isLoggedIn()) {
+      if (authController.driverReviewRequired) {
+        Get.offNamed(RouteHelper.getDriverOnboardingRoute());
+        return;
+      }
+      authController.updateToken();
       await Get.find<ProfileController>().getProfile();
       Get.offNamed(RouteHelper.getInitialRoute());
     } else {

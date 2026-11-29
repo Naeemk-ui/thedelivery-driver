@@ -214,7 +214,6 @@ class SignInScreen extends StatelessWidget {
             authController.clearUserNumberAndPassword();
           }
           if (status.onboardingRequired) {
-            await Get.find<ProfileController>().getOnboarding();
             Get.offAllNamed(RouteHelper.getDriverOnboardingRoute());
           } else {
             await Get.find<ProfileController>().getProfile();

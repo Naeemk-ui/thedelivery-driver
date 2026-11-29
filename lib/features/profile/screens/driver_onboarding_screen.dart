@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_delivery/features/auth/controllers/auth_controller.dart';
 import 'package:sixam_mart_delivery/common/widgets/custom_app_bar_widget.dart';
 import 'package:sixam_mart_delivery/features/profile/controllers/profile_controller.dart';
 import 'package:sixam_mart_delivery/features/profile/domain/models/driver_onboarding_model.dart';
@@ -31,9 +32,26 @@ class _DriverOnboardingScreenState extends State<DriverOnboardingScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         if (onboarding == null) {
-          return const Center(
-              child: Text('No verification record is linked to this account.'));
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                const Text('We couldn’t load your verification status.', textAlign: TextAlign.center),
+                TextButton(onPressed: controller.getOnboarding, child: const Text('Try again')),
+              ]),
+            ),
+          );
         }
+        final workDocuments = onboarding.documents.where((document) => document.requiredForWork);
+        final waitingForReview = workDocuments.isNotEmpty && workDocuments.every(
+          (document) => const {'pending', 'manual_review', 'approved'}.contains(document.status),
+        );
+        final (title, description) = switch ((onboarding.canWork, onboarding.payoutLocked, waitingForReview)) {
+          (true, false, _) => ('Verification complete', 'Your documents are approved and payouts are available.'),
+          (true, true, _) => ('Withdrawals are locked', 'You can take deliveries. Complete the outstanding verification steps to enable payouts.'),
+          (false, _, true) => ('Documents received', 'We’ll update your application here after your documents are checked.'),
+          (false, _, false) => ('Verification required to start driving', 'Upload a clear licence photo and proof of address, or replace the files marked for changes.'),
+        };
 
         return Stack(children: [
           RefreshIndicator(
@@ -59,20 +77,14 @@ class _DriverOnboardingScreenState extends State<DriverOnboardingScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          onboarding.payoutLocked
-                              ? 'Withdrawals are locked'
-                              : 'Verification complete',
+                          title,
                           style: robotoBold.copyWith(
                               fontSize: Dimensions.fontSizeLarge),
                         ),
                         const SizedBox(
                             height: Dimensions.paddingSizeExtraSmall),
                         Text(
-                          onboarding.payoutLocked
-                              ? onboarding.canWork
-                                  ? 'You can continue working. Upload every outstanding document to enable payouts.'
-                                  : 'Upload your driving licence and proof of address to activate your account. Bank confirmation is required before payouts.'
-                              : 'Your documents are approved and payouts are available.',
+                          description,
                           style: robotoRegular,
                         ),
                         if (onboarding.daysRemaining != null &&
@@ -108,7 +120,7 @@ class _DriverOnboardingScreenState extends State<DriverOnboardingScreen> {
                         ? null
                         : (value) =>
                             controller.setOnboardingConsent(value ?? false),
-                    title: const Text('Automatic document verification'),
+                    title: const Text('Assisted document checks'),
                     subtitle: const Text(
                       'Allow a limited, redacted text extract to be checked securely. Full document images are not sent.',
                     ),
@@ -123,6 +135,9 @@ class _DriverOnboardingScreenState extends State<DriverOnboardingScreen> {
                   const SizedBox(height: Dimensions.paddingSizeSmall),
                   FilledButton(
                     onPressed: () async {
+                      final auth = Get.find<AuthController>();
+                      await auth.setDriverReviewRequired(false);
+                      auth.updateToken();
                       await controller.getProfile();
                       Get.offAllNamed(RouteHelper.getInitialRoute());
                     },
@@ -152,13 +167,18 @@ class _DriverOnboardingScreenState extends State<DriverOnboardingScreen> {
   Widget _documentTile(BuildContext context, ProfileController controller,
       DriverDocumentModel document) {
     final bool approved = document.status == 'approved';
-    final bool queued = document.status == 'pending';
+    final bool queued = document.status == 'pending' || document.status == 'manual_review';
     final Color statusColor = approved
         ? Colors.green
         : queued
             ? Colors.orange
             : Colors.red;
-    final String statusText = document.status.replaceAll('_', ' ');
+    final statusText = switch (document.status) {
+      'pending' || 'manual_review' => 'In review',
+      'approved' => 'Approved',
+      'rejected' => 'Needs changes',
+      _ => 'Upload needed',
+    };
 
     return Container(
       margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),

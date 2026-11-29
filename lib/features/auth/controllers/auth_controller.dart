@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'package:sixam_mart_delivery/api/api_client.dart';
 import 'package:sixam_mart_delivery/features/auth/domain/models/delivery_man_body_model.dart';
 import 'package:sixam_mart_delivery/common/models/response_model.dart';
 import 'package:sixam_mart_delivery/features/auth/domain/models/vehicle_model.dart';
@@ -7,6 +6,7 @@ import 'package:sixam_mart_delivery/helper/response_message_helper.dart';
 import 'package:sixam_mart_delivery/helper/route_helper.dart';
 import 'package:sixam_mart_delivery/common/widgets/custom_snackbar_widget.dart';
 import 'package:get/get.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sixam_mart_delivery/features/auth/domain/services/auth_service_interface.dart';
 
@@ -88,19 +88,29 @@ class AuthController extends GetxController implements GetxService {
   bool _notificationLoading = false;
   bool get notificationLoading => _notificationLoading;
 
+  static const _driverReviewRequiredKey = 'driver_onboarding_required';
+
+  bool get driverReviewRequired => Get.find<SharedPreferences>().getBool(_driverReviewRequiredKey) ?? false;
+
+  Future<void> setDriverReviewRequired(bool required) async {
+    await Get.find<SharedPreferences>().setBool(_driverReviewRequiredKey, required);
+  }
+
   Future<ResponseModel> login(String phone, String password) async {
     _isLoading = true;
     update();
     Response response = await authServiceInterface.login(phone, password);
     ResponseModel responseModel;
     if (response.statusCode == 200) {
-      authServiceInterface.saveUserToken(response.body['token'],
+      final reviewRequired = response.body['onboarding_required'] == true;
+      await authServiceInterface.saveUserToken(response.body['token'],
           response.body['zone_topic'], response.body['topic']);
-      await authServiceInterface.updateToken();
+      await setDriverReviewRequired(reviewRequired);
+      if (!reviewRequired) await authServiceInterface.updateToken();
       responseModel = ResponseModel(
         true,
         'successful',
-        onboardingRequired: response.body['onboarding_required'] == true,
+        onboardingRequired: reviewRequired,
       );
     } else {
       final String message = ResponseMessageHelper.extractFromResponse(
@@ -114,23 +124,26 @@ class AuthController extends GetxController implements GetxService {
   }
 
   Future<void> registerDeliveryMan(DeliveryManBodyModel deliveryManBody) async {
+    if (_isLoading) return;
     _isLoading = true;
     update();
-    List<MultipartBody> multiParts = authServiceInterface.prepareMultiPartsBody(
-      _pickedImage,
-      _pickedDrivingLicense,
-      _pickedProofOfAddress,
-      _pickedBankConfirmation,
-    );
-    bool isSuccess = await authServiceInterface.registerDeliveryMan(
-        deliveryManBody, multiParts);
-    if (isSuccess) {
-      Get.offAllNamed(RouteHelper.getSignInRoute());
-      showCustomSnackBar('delivery_man_registration_successful'.tr,
-          isError: false);
+    try {
+      final multiParts = authServiceInterface.prepareMultiPartsBody(
+        _pickedImage,
+        _pickedDrivingLicense,
+        _pickedProofOfAddress,
+        _pickedBankConfirmation,
+      );
+      final isSuccess = await authServiceInterface.registerDeliveryMan(
+          deliveryManBody, multiParts);
+      if (isSuccess) {
+        Get.offAllNamed(RouteHelper.getSignInRoute());
+        showCustomSnackBar('Application received. Sign in to check your verification status.', isError: false);
+      }
+    } finally {
+      _isLoading = false;
+      update();
     }
-    _isLoading = false;
-    update();
   }
 
   Future<void> getVehicleList() async {
@@ -271,6 +284,10 @@ class AuthController extends GetxController implements GetxService {
   Future<void> pickOnboardingDocument(String type) async {
     final XFile? file = await authServiceInterface.pickImageFromGallery();
     if (file == null) {
+      return;
+    }
+    if (await file.length() > 10 * 1024 * 1024) {
+      showCustomSnackBar('Choose an image no larger than 10 MB.');
       return;
     }
 
