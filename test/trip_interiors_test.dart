@@ -137,7 +137,7 @@ void main() {
       final english = Map<String, String>.from(
           jsonDecode(File('assets/language/en.json').readAsStringSync()));
       Get.addTranslations({'en_US': english});
-      if (output.isNotEmpty && !fontsLoaded)
+      if (!fontsLoaded) {
         await tester.runAsync(() async {
           fontsLoaded = true;
           for (final entry in {
@@ -151,6 +151,7 @@ void main() {
             await loader.load();
           }
         });
+      }
       final boundary = GlobalKey();
       final home = page == 'payouts'
           ? const DisbursementScreen()
@@ -229,8 +230,10 @@ void main() {
         expect(find.text('Ignore'), findsOneWidget);
         for (final label in ['Accept', 'Ignore']) {
           final button = find.text(label);
-          await tester.ensureVisible(button);
-          await tester.tap(button);
+          await tester.dragUntilVisible(button.hitTestable(),
+              find.byType(ListView), const Offset(0, -130));
+          await tester.pumpAndSettle();
+          await tester.tap(button.hitTestable());
           await tester.pumpAndSettle();
           expect(find.text('No'), findsOneWidget);
           await tester.tap(find.text('No'));
