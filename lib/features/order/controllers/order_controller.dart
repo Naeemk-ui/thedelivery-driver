@@ -46,8 +46,10 @@ class OrderController extends GetxController implements GetxService {
   int? _pageSize;
   int? get pageSize => _pageSize;
   
-  List<int> _offsetList = [];
-  List<int> get offsetList => _offsetList;
+  int _historyGeneration = 0;
+  int? _loadingHistoryPage;
+  int? _failedHistoryPage;
+  int? get failedHistoryPage => _failedHistoryPage;
   
   int _offset = 1;
   int get offset => _offset;
@@ -120,40 +122,33 @@ class OrderController extends GetxController implements GetxService {
     update();
   }
 
-  Future<void> getCompletedOrders(int offset) async {
-    if(offset == 1) {
-      _offsetList = [];
-      _offset = 1;
-      _completedOrderList = null;
-      update();
-    }
-    if (!_offsetList.contains(offset)) {
-      _offsetList.add(offset);
-      PaginatedOrderModel? paginatedOrderModel = await orderServiceInterface.getCompletedOrderList(offset);
-      if (paginatedOrderModel != null) {
-        if (offset == 1) {
-          _completedOrderList = [];
-        }
-        _completedOrderList!.addAll(paginatedOrderModel.orders!);
-        _pageSize = paginatedOrderModel.totalSize;
-        _paginate = false;
-        update();
-      }
-    } else {
-      if(_paginate) {
-        _paginate = false;
-        update();
-      }
-    }
-  }
-
-  void showBottomLoader() {
-    _paginate = true;
+  Future<void> getCompletedOrders(int page) async {
+    if (_loadingHistoryPage == page || (page > 1 && (_loadingHistoryPage != null || page != _offset + 1))) return;
+    final generation = page == 1 ? ++_historyGeneration : _historyGeneration;
+    _loadingHistoryPage = page;
+    _failedHistoryPage = null;
+    _paginate = page > 1;
     update();
-  }
-
-  void setOffset(int offset) {
-    _offset = offset;
+    try {
+      final result = await orderServiceInterface.getCompletedOrderList(page);
+      if (generation != _historyGeneration) return;
+      final orders = result?.orders;
+      if (orders == null) {
+        _failedHistoryPage = page;
+      } else {
+        _completedOrderList = page == 1 ? [...orders] : [...?_completedOrderList, ...orders];
+        _offset = page;
+        _pageSize = result?.totalSize;
+      }
+    } catch (_) {
+      if (generation == _historyGeneration) _failedHistoryPage = page;
+    } finally {
+      if (generation == _historyGeneration) {
+        _loadingHistoryPage = null;
+        _paginate = false;
+        update();
+      }
+    }
   }
 
   Future<void> getCurrentOrders() async {
@@ -218,14 +213,20 @@ class OrderController extends GetxController implements GetxService {
     }
   }
 
-  Future<bool> acceptOrder(int? orderID, int index, OrderModel orderModel) async {
+  Future<bool> acceptOrder(OrderModel orderModel) async {
+    final orderID = orderModel.id;
+    if (orderID == null || _isLoading) return false;
     _isLoading = true;
     update();
     ResponseModel responseModel = await orderServiceInterface.acceptOrder(orderID);
     Get.back();
     if(responseModel.isSuccess) {
-      _latestOrderList!.removeAt(index);
-      _currentOrderList!.add(orderModel);
+      _latestOrderList?.removeWhere((order) => order.id == orderID);
+      if (_currentOrderList == null) {
+        await getCurrentOrders();
+      } else if (!_currentOrderList!.any((order) => order.id == orderID)) {
+        _currentOrderList!.add(orderModel);
+      }
     }else {
       showCustomSnackBar(responseModel.message, isError: true);
     }
@@ -239,9 +240,11 @@ class OrderController extends GetxController implements GetxService {
     _ignoredRequests.addAll(orderServiceInterface.getIgnoreList());
   }
 
-  void ignoreOrder(int index) {
-    _ignoredRequests.add(IgnoreModel(id: _latestOrderList![index].id, time: DateTime.now()));
-    _latestOrderList!.removeAt(index);
+  void ignoreOrder(int? orderId) {
+    if (orderId == null) return;
+    _ignoredRequests.removeWhere((request) => request.id == orderId);
+    _ignoredRequests.add(IgnoreModel(id: orderId, time: DateTime.now()));
+    _latestOrderList?.removeWhere((order) => order.id == orderId);
     orderServiceInterface.setIgnoreList(_ignoredRequests);
     update();
   }

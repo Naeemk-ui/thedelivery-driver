@@ -80,10 +80,10 @@ class HistoryOrderWidget extends StatelessWidget {
               Row(children: [
                 const Icon(Icons.access_time, size: 15),
                 const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                Text(
+                if (orderModel.createdAt != null) Flexible(child: Text(
                   DateConverterHelper.dateTimeStringToDateTime(orderModel.createdAt!),
                   style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall),
-                ),
+                )),
               ]),
 
             ]),

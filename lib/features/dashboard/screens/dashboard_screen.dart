@@ -57,8 +57,7 @@ class DashboardScreenState extends State<DashboardScreen> {
 
     _stream = FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       String? type = message.data['body_loc_key'] ?? message.data['type'];
-      String? orderID =
-          message.data['title_loc_key'] ?? message.data['order_id'];
+      final orderID = int.tryParse((message.data['order_id'] ?? message.data['title_loc_key']).toString());
       bool isParcel = (message.data['order_type'] == 'parcel_order');
       if (type != 'assign' &&
           type != 'new_order' &&
@@ -71,21 +70,22 @@ class DashboardScreenState extends State<DashboardScreen> {
       if (type == 'new_order' || type == 'order_request') {
         Get.find<OrderController>().getCurrentOrders();
         Get.find<OrderController>().getLatestOrders();
+        if (orderID == null) return;
         Get.dialog(NewRequestDialogWidget(
             isRequest: true,
             onTap: () => _navigateRequestPage(),
-            orderId: int.parse(message.data['order_id'].toString()),
+            orderId: orderID,
             isParcel: isParcel));
-      } else if (type == 'assign' && orderID != null && orderID.isNotEmpty) {
+      } else if (type == 'assign' && orderID != null) {
         Get.find<OrderController>().getCurrentOrders();
         Get.find<OrderController>().getLatestOrders();
         Get.dialog(NewRequestDialogWidget(
             isRequest: false,
-            orderId: int.parse(message.data['order_id'].toString()),
+            orderId: orderID,
             isParcel: isParcel,
             onTap: () {
               Get.offAllNamed(RouteHelper.getOrderDetailsRoute(
-                  int.parse(orderID),
+                  orderID,
                   fromNotification: true));
             }));
       } else if (type == 'block') {
@@ -124,6 +124,7 @@ class DashboardScreenState extends State<DashboardScreen> {
   void dispose() {
     super.dispose();
 
+    _pageController?.dispose();
     _stream.cancel();
   }
 
@@ -175,20 +176,24 @@ class DashboardScreenState extends State<DashboardScreen> {
                         const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
                     child: Row(children: [
                       BottomNavItemWidget(
+                          label: 'home'.tr,
                           iconData: Icons.home,
                           isSelected: _pageIndex == 0,
                           onTap: () => _setPage(0)),
                       BottomNavItemWidget(
+                          label: 'order_request'.tr,
                           iconData: Icons.list_alt_rounded,
                           isSelected: _pageIndex == 1,
                           onTap: () {
                             _navigateRequestPage();
                           }),
                       BottomNavItemWidget(
+                          label: 'my_orders'.tr,
                           iconData: Icons.shopping_bag,
                           isSelected: _pageIndex == 2,
                           onTap: () => _setPage(2)),
                       BottomNavItemWidget(
+                          label: 'profile'.tr,
                           iconData: Icons.person,
                           isSelected: _pageIndex == 3,
                           onTap: () => _setPage(3)),

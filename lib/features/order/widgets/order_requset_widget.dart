@@ -211,7 +211,7 @@ class OrderRequestWidget extends StatelessWidget {
                         if(Get.isSnackbarOpen){
                           Get.back();
                         }
-                        orderController.ignoreOrder(index);
+                        orderController.ignoreOrder(orderModel.id);
                         Get.back();
                         showCustomSnackBar('order_ignored'.tr, isError: false);
                       },
@@ -239,7 +239,7 @@ class OrderRequestWidget extends StatelessWidget {
                       icon: Images.warning, title: 'are_you_sure_to_accept'.tr,
                       description: parcel ? 'you_want_to_accept_this_delivery'.tr : 'you_want_to_accept_this_order'.tr,
                       onYesPressed: () {
-                        orderController.acceptOrder(orderModel.id, index, orderModel).then((isSuccess) {
+                        orderController.acceptOrder(orderModel).then((isSuccess) {
                           if(isSuccess) {
                             onTap();
                             orderModel.orderStatus = (orderModel.orderStatus == 'pending' || orderModel.orderStatus == 'confirmed')

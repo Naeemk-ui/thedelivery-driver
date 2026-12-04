@@ -11,7 +11,6 @@ import 'package:sixam_mart_delivery/util/images.dart';
 import 'package:sixam_mart_delivery/util/styles.dart';
 import 'package:sixam_mart_delivery/common/widgets/confirmation_dialog_widget.dart';
 import 'package:sixam_mart_delivery/common/widgets/custom_alert_dialog_widget.dart';
-import 'package:sixam_mart_delivery/common/widgets/custom_button_widget.dart';
 import 'package:sixam_mart_delivery/common/widgets/custom_snackbar_widget.dart';
 import 'package:sixam_mart_delivery/common/widgets/order_shimmer_widget.dart';
 import 'package:sixam_mart_delivery/common/widgets/order_widget.dart';
@@ -24,24 +23,39 @@ import 'package:flutter_switch/flutter_switch.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:get/get.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  Future<void> _loadData() async {
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _loadData(checkBattery: true);
+    });
+  }
+
+  Future<void> _loadData({bool checkBattery = false}) async {
     Get.find<OrderController>().getIgnoreList();
     Get.find<OrderController>().removeFromIgnoreList();
-    await Get.find<ProfileController>().getProfile();
-    await Get.find<OrderController>().getCurrentOrders();
-    await Get.find<NotificationController>().getNotificationList();
-    bool isBatteryOptimizationDisabled = GetPlatform.isAndroid ? (await DisableBatteryOptimization.isBatteryOptimizationDisabled)! : true;
-    if(!isBatteryOptimizationDisabled && GetPlatform.isAndroid) {
+    await Future.wait([
+      Get.find<ProfileController>().getProfile(),
+      Get.find<OrderController>().getCurrentOrders(),
+      Get.find<NotificationController>().getNotificationList(),
+    ]);
+    if (checkBattery && mounted && GetPlatform.isAndroid &&
+        await DisableBatteryOptimization.isBatteryOptimizationDisabled == false &&
+        mounted && ModalRoute.of(context)?.isCurrent == true) {
       DisableBatteryOptimization.showDisableBatteryOptimizationSettings();
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    _loadData();
 
     return Scaffold(
       appBar: AppBar(
@@ -56,6 +70,7 @@ class HomeScreen extends StatelessWidget {
         )),
         actions: [
           IconButton(
+            tooltip: 'notification'.tr,
             icon: GetBuilder<NotificationController>(builder: (notificationController) {
               return Stack(children: [
 
@@ -169,7 +184,7 @@ class HomeScreen extends StatelessWidget {
                       Image.asset(Images.wallet, width: 60, height: 60),
                       const SizedBox(width: Dimensions.paddingSizeLarge),
 
-                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
 
                         Text(
                           'balance'.tr,
@@ -183,7 +198,7 @@ class HomeScreen extends StatelessWidget {
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                         ) : Container(height: 30, width: 60, color: Colors.white),
 
-                      ]),
+                      ])),
                     ]),
                     const SizedBox(height: 30),
                     Row(children: [
@@ -238,7 +253,7 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: Dimensions.paddingSizeSmall),
 
               profileController.profileModel != null ? Container(
-                height: 120, width: MediaQuery.of(context).size.width,
+                constraints: const BoxConstraints(minHeight: 120), width: double.infinity,
                 padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(Dimensions.radiusDefault),
@@ -247,23 +262,24 @@ class HomeScreen extends StatelessWidget {
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: profileController.profileModel!.cashInHands! > 0 && profileController.profileModel!.earnings == 1 ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+                  crossAxisAlignment: (profileController.profileModel!.cashInHands ?? 0) > 0 && profileController.profileModel!.earnings == 1 ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                   children: [
 
-                    Row(mainAxisAlignment: profileController.profileModel!.cashInHands! > 0 && profileController.profileModel!.earnings == 1 ? MainAxisAlignment.spaceBetween : MainAxisAlignment.center, children: [
-
-                      Text(PriceConverterHelper.convertPrice(profileController.profileModel!.cashInHands), style: robotoBold.copyWith(fontSize: 30)),
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-
-                      (profileController.profileModel!.cashInHands! > 0 && profileController.profileModel!.earnings == 1) ? CustomButtonWidget(
-                        width: 110, height: 40,
-                        buttonText: 'view_details'.tr,
-                        backgroundColor: Theme.of(context).primaryColor,
-                        onPressed: () => Get.toNamed(RouteHelper.getCashInHandRoute()),
-                      ) : const SizedBox(),
-
-                    ]),
-
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: Dimensions.paddingSizeSmall,
+                      runSpacing: Dimensions.paddingSizeSmall,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(PriceConverterHelper.convertPrice(profileController.profileModel!.cashInHands), style: robotoBold.copyWith(fontSize: 30)),
+                        if ((profileController.profileModel!.cashInHands ?? 0) > 0 && profileController.profileModel!.earnings == 1)
+                          OutlinedButton(
+                            onPressed: () => Get.toNamed(RouteHelper.getCashInHandRoute()),
+                            child: Text('view_details'.tr),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: Dimensions.paddingSizeSmall),
                     Text('cash_in_your_hand'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeLarge)),
 
                   ],

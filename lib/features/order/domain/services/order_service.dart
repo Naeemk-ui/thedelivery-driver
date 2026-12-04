@@ -86,14 +86,10 @@ class OrderService implements OrderServiceInterface {
 
   @override
   List<IgnoreModel> tempList(DateTime currentTime, List<IgnoreModel> ignoredRequests) {
-    List<IgnoreModel> tempList = [];
-    tempList.addAll(ignoredRequests);
-    for(int index = 0; index < tempList.length; index++) {
-      if(currentTime.difference(tempList[index].time!).inMinutes > 10) {
-        tempList.removeAt(index);
-      }
-    }
-    return tempList;
+    return ignoredRequests.where((request) {
+      final time = request.time;
+      return time != null && currentTime.difference(time).inMinutes <= 10;
+    }).toList();
   }
 
   @override

@@ -5,61 +5,80 @@ import 'package:sixam_mart_delivery/features/order/widgets/history_order_widget.
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-class OrderScreen extends StatelessWidget {
+class OrderScreen extends StatefulWidget {
   const OrderScreen({super.key});
 
   @override
+  State<OrderScreen> createState() => _OrderScreenState();
+}
+
+class _OrderScreenState extends State<OrderScreen> {
+  final _scrollController = ScrollController();
+  final _orders = Get.find<OrderController>();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_loadMore);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _orders.getCompletedOrders(1);
+    });
+  }
+
+  void _loadMore() {
+    if (_scrollController.position.extentAfter < 120 &&
+        !_orders.paginate && _orders.failedHistoryPage == null &&
+        _orders.offset * 10 < (_orders.pageSize ?? 0)) {
+      _orders.getCompletedOrders(_orders.offset + 1);
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final ScrollController scrollController = ScrollController();
-    Get.find<OrderController>().getCompletedOrders(1);
-
     return Scaffold(
-
       appBar: CustomAppBarWidget(title: 'my_orders'.tr, isBackButtonExist: false),
-
-      body: GetBuilder<OrderController>(builder: (orderController) {
-
-        scrollController.addListener(() {
-          if (scrollController.position.pixels == scrollController.position.maxScrollExtent
-              && orderController.completedOrderList != null
-              && !Get.find<OrderController>().paginate) {
-            int pageSize = (Get.find<OrderController>().pageSize! / 10).ceil();
-            if (Get.find<OrderController>().offset < pageSize) {
-              Get.find<OrderController>().setOffset(Get.find<OrderController>().offset+1);
-              debugPrint('end of the page');
-              Get.find<OrderController>().showBottomLoader();
-              Get.find<OrderController>().getCompletedOrders(Get.find<OrderController>().offset);
-            }
-          }
-        });
-
-        return orderController.completedOrderList != null ? orderController.completedOrderList!.isNotEmpty ? RefreshIndicator(
-          onRefresh: () async {
-            await orderController.getCompletedOrders(1);
-          },
-          child: SingleChildScrollView(
-            controller: scrollController,
+      body: GetBuilder<OrderController>(builder: (controller) {
+        final orders = controller.completedOrderList;
+        final failedPage = controller.failedHistoryPage;
+        if (orders == null && failedPage == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final hasFooter = failedPage != null || controller.paginate;
+        final count = orders?.length ?? 0;
+        return RefreshIndicator(
+          onRefresh: () => controller.getCompletedOrders(1),
+          child: ListView.builder(
+            controller: _scrollController,
             physics: const AlwaysScrollableScrollPhysics(),
-            child: Center(child: SizedBox(
-              width: 1170,
-              child: Column(children: [
-                ListView.builder(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  itemCount: orderController.completedOrderList!.length,
-                  physics: const NeverScrollableScrollPhysics(),
-                  shrinkWrap: true,
-                  itemBuilder: (context, index) {
-                    return HistoryOrderWidget(orderModel: orderController.completedOrderList![index], isRunning: false, index: index);
-                  },
+            padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
+            itemCount: count == 0 ? 1 : count + (hasFooter ? 1 : 0),
+            itemBuilder: (context, index) {
+              if (index < count) {
+                return HistoryOrderWidget(orderModel: orders![index], isRunning: false, index: index);
+              }
+              return Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Center(
+                  child: failedPage != null
+                      ? TextButton.icon(
+                          icon: const Icon(Icons.refresh),
+                          label: Text('retry_order_history'.tr),
+                          onPressed: () => controller.getCompletedOrders(failedPage),
+                        )
+                      : controller.paginate
+                          ? const CircularProgressIndicator()
+                          : Text('no_order_found'.tr),
                 ),
-                orderController.paginate ? const Center(child: Padding(
-                  padding: EdgeInsets.all(Dimensions.paddingSizeSmall),
-                  child: CircularProgressIndicator(),
-                )) : const SizedBox(),
-              ]),
-            )),
+              );
+            },
           ),
-        ) : Center(child: Text('no_order_found'.tr)) : const Center(child: CircularProgressIndicator());
+        );
       }),
     );
   }
