@@ -135,12 +135,36 @@ class DisbursementController extends GetxController implements GetxService {
     update();
   }
 
+  bool reportLoading = false;
+  int reportPage = 0;
+  int? reportFailedPage;
+  bool get reportFailed => reportFailedPage != null;
+
   Future<void> getDisbursementReport(int offset) async {
-    report.DisbursementReportModel? disbursementReportModel = await disbursementServiceInterface.getDisbursementReport(offset);
-    if(disbursementReportModel != null) {
-      _disbursementReportModel = disbursementReportModel;
-    }
+    if (reportLoading) return;
+    reportLoading = true;
+    reportFailedPage = null;
     update();
+    try {
+      final next = await disbursementServiceInterface.getDisbursementReport(offset);
+      if (next == null) {
+        reportFailedPage = offset;
+        return;
+      }
+      if (offset > 1) {
+        final previous = _disbursementReportModel?.disbursements ?? [];
+        final ids = previous.map((payout) => payout.id).whereType<int>().toSet();
+        final more = (next.disbursements ?? []).where((payout) => payout.id == null || ids.add(payout.id!));
+        next.disbursements = [...previous, ...more];
+      }
+      _disbursementReportModel = next;
+      reportPage = offset;
+    } catch (_) {
+      reportFailedPage = offset;
+    } finally {
+      reportLoading = false;
+      update();
+    }
   }
 
   Future<List<WidthDrawMethodModel>?> getWithdrawMethodList() async {

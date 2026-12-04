@@ -386,5 +386,16 @@
   "please_enter_your_new_password_and_confirm_password": "দয়া করে আপনার নতুন পাসওয়ার্ড এবং নিশ্চিত পাসওয়ার্ড প্রবেশ করুন।",
   "number_verification_is_successful": "নম্বর যাচাই সফল হয়েছে।",
   "please_set_your_new_password": "দয়া করে আপনার নতুন পাসওয়ার্ড সেট করুন।",
-  "back_press_again_to_exit": "ব্যাক করতে আবার চাপুন।"
+  "back_press_again_to_exit": "ব্যাক করতে আবার চাপুন।",
+  "pickup_from": "যেখান থেকে সংগ্রহ করবেন",
+  "address_unavailable": "ঠিকানা পাওয়া যায়নি",
+  "trip_history": "ডেলিভারির ইতিহাস",
+  "delivery_requests": "ডেলিভারির অনুরোধ",
+  "driver_payouts": "পেআউট",
+  "payout_history": "পেআউটের ইতিহাস",
+  "older_payouts": "আগের পেআউট",
+  "completed": "সম্পন্ন",
+  "retry": "আবার চেষ্টা করুন",
+  "request_refresh_hint": "কাছাকাছি ডেলিভারির অনুরোধ দেখতে নিচে টানুন।",
+  "trip_refresh_hint": "ডেলিভারির ইতিহাস রিফ্রেশ করতে নিচে টানুন।"
 }

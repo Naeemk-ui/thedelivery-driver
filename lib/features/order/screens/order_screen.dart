@@ -1,3 +1,4 @@
+import 'package:sixam_mart_delivery/features/order/widgets/trip_card.dart';
 import 'package:sixam_mart_delivery/features/order/controllers/order_controller.dart';
 import 'package:sixam_mart_delivery/util/dimensions.dart';
 import 'package:sixam_mart_delivery/common/widgets/custom_app_bar_widget.dart';
@@ -27,7 +28,8 @@ class _OrderScreenState extends State<OrderScreen> {
 
   void _loadMore() {
     if (_scrollController.position.extentAfter < 120 &&
-        !_orders.paginate && _orders.failedHistoryPage == null &&
+        !_orders.paginate &&
+        _orders.failedHistoryPage == null &&
         _orders.offset * 10 < (_orders.pageSize ?? 0)) {
       _orders.getCompletedOrders(_orders.offset + 1);
     }
@@ -42,7 +44,8 @@ class _OrderScreenState extends State<OrderScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: CustomAppBarWidget(title: 'my_orders'.tr, isBackButtonExist: false),
+      appBar: CustomAppBarWidget(
+          title: 'trip_history'.tr, isBackButtonExist: false),
       body: GetBuilder<OrderController>(builder: (controller) {
         final orders = controller.completedOrderList;
         final failedPage = controller.failedHistoryPage;
@@ -60,7 +63,8 @@ class _OrderScreenState extends State<OrderScreen> {
             itemCount: count == 0 ? 1 : count + (hasFooter ? 1 : 0),
             itemBuilder: (context, index) {
               if (index < count) {
-                return HistoryOrderWidget(orderModel: orders![index], isRunning: false, index: index);
+                return HistoryOrderWidget(
+                    orderModel: orders![index], isRunning: false, index: index);
               }
               return Padding(
                 padding: const EdgeInsets.symmetric(vertical: 32),
@@ -69,11 +73,15 @@ class _OrderScreenState extends State<OrderScreen> {
                       ? TextButton.icon(
                           icon: const Icon(Icons.refresh),
                           label: Text('retry_order_history'.tr),
-                          onPressed: () => controller.getCompletedOrders(failedPage),
+                          onPressed: () =>
+                              controller.getCompletedOrders(failedPage),
                         )
                       : controller.paginate
                           ? const CircularProgressIndicator()
-                          : Text('no_order_found'.tr),
+                          : TripEmptyState(
+                              icon: Icons.route_outlined,
+                              title: 'no_order_found'.tr,
+                              message: 'trip_refresh_hint'.tr),
                 ),
               );
             },

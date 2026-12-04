@@ -20,12 +20,12 @@ class DisbursementReportModel {
   });
 
   DisbursementReportModel.fromJson(Map<String, dynamic> json) {
-    totalSize = json['total_size'];
-    limit = json['limit'];
-    offset = json['offset'];
-    pending = json['pending']?.toDouble();
-    completed = json['completed']?.toDouble();
-    canceled = json['canceled']?.toDouble();
+    totalSize = int.tryParse(json['total_size']?.toString() ?? '');
+    limit = json['limit']?.toString();
+    offset = json['offset']?.toString();
+    pending = double.tryParse(json['pending']?.toString() ?? '');
+    completed = double.tryParse(json['completed']?.toString() ?? '');
+    canceled = double.tryParse(json['canceled']?.toString() ?? '');
     completeDay = json['complete_day'];
     if (json['disbursements'] != null) {
       disbursements = <Disbursements>[];
@@ -81,7 +81,7 @@ class Disbursements {
     disbursementId = json['disbursement_id'];
     storeId = json['store_id'];
     deliveryManId = json['delivery_man_id'];
-    disbursementAmount = json['disbursement_amount']?.toDouble();
+    disbursementAmount = double.tryParse(json['disbursement_amount']?.toString() ?? '');
     paymentMethod = json['payment_method'];
     status = json['status'];
     createdAt = json['created_at'];

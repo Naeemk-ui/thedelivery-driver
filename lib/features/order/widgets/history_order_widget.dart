@@ -1,96 +1,80 @@
-import 'package:sixam_mart_delivery/features/order/domain/models/order_model.dart';
-import 'package:sixam_mart_delivery/helper/date_converter_helper.dart';
-import 'package:sixam_mart_delivery/util/dimensions.dart';
-import 'package:sixam_mart_delivery/util/styles.dart';
-import 'package:sixam_mart_delivery/common/widgets/custom_image_widget.dart';
-import 'package:sixam_mart_delivery/features/order/screens/order_details_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:sixam_mart_delivery/features/order/domain/models/order_model.dart';
+import 'package:sixam_mart_delivery/features/order/screens/order_details_screen.dart';
+import 'package:sixam_mart_delivery/features/order/widgets/trip_card.dart';
+import 'package:sixam_mart_delivery/helper/date_converter_helper.dart';
 
 class HistoryOrderWidget extends StatelessWidget {
+  const HistoryOrderWidget(
+      {super.key,
+      required this.orderModel,
+      required this.isRunning,
+      required this.index});
   final OrderModel orderModel;
   final bool isRunning;
   final int index;
-  const HistoryOrderWidget({super.key, required this.orderModel, required this.isRunning, required this.index});
 
   @override
   Widget build(BuildContext context) {
-    bool parcel = orderModel.orderType == 'parcel';
-
-    return InkWell(
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (context) => OrderDetailsScreen(orderId: orderModel.id, isRunningOrder: isRunning, orderIndex: index))),
-      child: Container(
-        padding: const EdgeInsets.all(Dimensions.paddingSizeSmall),
-        margin: const EdgeInsets.only(bottom: Dimensions.paddingSizeSmall),
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          boxShadow: Get.isDarkMode ? null : [BoxShadow(color: Colors.grey[200]!, spreadRadius: 1, blurRadius: 5)],
-          borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-        ),
-        child: Row(children: [
-
-          Container(
-            height: 70, width: 70, alignment: Alignment.center,
-            decoration: parcel ? BoxDecoration(
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              color: Theme.of(context).primaryColor.withValues(alpha: 0.2),
-            ) : null,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-              child: CustomImageWidget(
-                image: parcel ? '${orderModel.parcelCategory != null ? orderModel.parcelCategory!.imageFullUrl : ''}' : orderModel.storeLogoFullUrl ?? '',
-                height: parcel ? 45 : 70, width: parcel ? 45 : 70, fit: BoxFit.cover,
-              ),
-            ),
-          ),
-          const SizedBox(width: Dimensions.paddingSizeSmall),
-
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-              Row(children: [
-                Text(
-                  '${parcel ? 'delivery_id'.tr : 'order_id'.tr}:',
-                  style: robotoRegular.copyWith(fontSize: Dimensions.fontSizeSmall),
-                ),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                Expanded(child: Text(
-                  '#${orderModel.id}',
-                  style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall),
-                )),
-                parcel ? Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeExtraSmall),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
-                  ),
-                  child: Text('parcel'.tr, style: robotoMedium.copyWith(
-                    fontSize: Dimensions.fontSizeExtraSmall, color: Theme.of(context).primaryColor,
-                  )),
-                ) : const SizedBox(),
+    final theme = Theme.of(context);
+    final parcel = orderModel.orderType == 'parcel';
+    final status = orderModel.orderStatus;
+    final time = orderModel.createdAt;
+    final name =
+        parcel ? orderModel.parcelCategory?.name : orderModel.storeName;
+    final canceled = status == 'canceled' || status == 'failed';
+    final success = status == 'delivered';
+    final color = canceled
+        ? theme.colorScheme.error
+        : success
+            ? (theme.brightness == Brightness.dark
+                ? const Color(0xFF77DCB3)
+                : const Color(0xFF146447))
+            : theme.primaryColor;
+    return TripCard(
+        onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => OrderDetailsScreen(
+                    orderId: orderModel.id,
+                    isRunningOrder: isRunning,
+                    orderIndex: index))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            Expanded(
+                child: Text(
+                    '${(parcel ? 'delivery_id' : 'order_id').tr} #${orderModel.id ?? "—"}',
+                    style: theme.textTheme.labelLarge
+                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant))),
+            const Icon(Icons.chevron_right_rounded),
+          ]),
+          const SizedBox(height: 9),
+          Text(name ?? (parcel ? 'parcel' : 'no_store_data_found').tr,
+              style: theme.textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w800, height: 1.15)),
+          const SizedBox(height: 12),
+          Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (status?.isNotEmpty == true)
+                  TripStatus(
+                      label: status!.tr,
+                      icon: canceled
+                          ? Icons.cancel_outlined
+                          : success
+                              ? Icons.check_circle_outline_rounded
+                              : Icons.local_shipping_outlined,
+                      color: color),
+                if (time != null && DateTime.tryParse(time) != null)
+                  Text(
+                      DateConverterHelper.dateTimeStringToDateTime(
+                          time.replaceFirst('T', ' ')),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant)),
               ]),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-              Text(
-                parcel ? orderModel.parcelCategory != null ? orderModel.parcelCategory!.name! : 'no_parcel_category_data_found'.tr : orderModel.storeName ?? 'no_store_data_found'.tr,
-                style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).primaryColor),
-              ),
-              const SizedBox(height: Dimensions.paddingSizeExtraSmall),
-
-              Row(children: [
-                const Icon(Icons.access_time, size: 15),
-                const SizedBox(width: Dimensions.paddingSizeExtraSmall),
-                if (orderModel.createdAt != null) Flexible(child: Text(
-                  DateConverterHelper.dateTimeStringToDateTime(orderModel.createdAt!),
-                  style: robotoRegular.copyWith(color: Theme.of(context).disabledColor, fontSize: Dimensions.fontSizeSmall),
-                )),
-              ]),
-
-            ]),
-          ),
-
-        ]),
-      ),
-    );
+        ]));
   }
 }

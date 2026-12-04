@@ -386,5 +386,16 @@
   "please_enter_your_new_password_and_confirm_password": "الرجاء إدخال كلمة المرور الجديدة وتأكيد كلمة المرور",
   "number_verification_is_successful": "تم التحقق من الرقم بنجاح",
   "please_set_your_new_password": "يرجى تعيين كلمة المرور الجديدة الخاصة بك",
-  "back_press_again_to_exit": "اضغط مرة أخرى للخروج"
+  "back_press_again_to_exit": "اضغط مرة أخرى للخروج",
+  "pickup_from": "الاستلام من",
+  "address_unavailable": "العنوان غير متوفر",
+  "trip_history": "سجل التوصيلات",
+  "delivery_requests": "طلبات التوصيل",
+  "driver_payouts": "الدفعات",
+  "payout_history": "سجل الدفعات",
+  "older_payouts": "دفعات أقدم",
+  "completed": "مكتمل",
+  "retry": "إعادة المحاولة",
+  "request_refresh_hint": "اسحب للأسفل للتحقق من طلبات التوصيل القريبة.",
+  "trip_refresh_hint": "اسحب للأسفل لتحديث سجل توصيلاتك."
 }

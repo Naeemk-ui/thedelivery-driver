@@ -386,5 +386,16 @@
   "please_enter_your_new_password_and_confirm_password": "Please enter your new password and confirm password",
   "number_verification_is_successful": "Number verification is successful",
   "please_set_your_new_password": "Please set your new password",
-  "back_press_again_to_exit": "Back press again to exit"
+  "back_press_again_to_exit": "Back press again to exit",
+  "pickup_from": "Pick up from",
+  "address_unavailable": "Address unavailable",
+  "trip_history": "Trip history",
+  "delivery_requests": "Delivery requests",
+  "driver_payouts": "Payouts",
+  "payout_history": "Payout history",
+  "older_payouts": "Older payouts",
+  "completed": "Completed",
+  "retry": "Try again",
+  "request_refresh_hint": "Pull down to check for nearby delivery requests.",
+  "trip_refresh_hint": "Pull down to refresh your delivery history."
 }

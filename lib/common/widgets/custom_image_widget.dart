@@ -13,6 +13,9 @@ class CustomImageWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (image.trim().isEmpty) {
+      return Image.asset(isNotification ? Images.notificationPlaceholder : Images.placeholder, height: height, width: width, fit: fit);
+    }
     if (kDebugMode) {
       print('=========Image=====>>: $image');
     }

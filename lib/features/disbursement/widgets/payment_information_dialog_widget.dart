@@ -2,101 +2,60 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:sixam_mart_delivery/features/disbursement/domain/models/disbursement_report_model.dart';
 import 'package:sixam_mart_delivery/helper/price_converter_helper.dart';
-import 'package:sixam_mart_delivery/util/dimensions.dart';
-import 'package:sixam_mart_delivery/util/styles.dart';
 
 class PaymentInformationDialogWidget extends StatelessWidget {
+  const PaymentInformationDialogWidget({super.key, required this.disbursement});
   final Disbursements disbursement;
-  const PaymentInformationDialogWidget({super.key, required this.disbursement,});
-
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: context.width * 0.9,
-      padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-
-        Align(
-          alignment: Alignment.topRight,
-          child: InkWell(
-            onTap: () => Get.back(),
-            hoverColor: Colors.transparent,
-            child: Container(
-              height: 30, width: 30,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Theme.of(context).disabledColor.withValues(alpha: 0.05),
-              ),
-              child: const Icon(Icons.close, size: 20),
-            ),
-          ),
-        ),
-
-        Padding(
-          padding: const EdgeInsets.all(Dimensions.paddingSizeDefault),
-          child: Column(children: [
-
-            disbursement.status == 'completed' ? Column(children: [
-              Text("payment_information".tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge)),
-              const SizedBox(height: Dimensions.paddingSizeDefault),
-
-              Text(
-                "you_payment_has_been_completed_your_will_receive_the_amount_within_7_day_please_wait_till_then".tr,
-                textAlign: TextAlign.center,
-                style: robotoRegular.copyWith(color: Colors.green),
-              ),
-            ]) : const SizedBox(),
-
-            const SizedBox(height: Dimensions.paddingSizeDefault),
-
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text("payment_information".tr, style: robotoBold.copyWith(fontSize: Dimensions.fontSizeExtraLarge)),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('payment_method'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-
-                  Text(disbursement.withdrawMethod!.methodName!, style: robotoBold),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('amount'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-
-                  Text(PriceConverterHelper.convertPrice(disbursement.disbursementAmount), style: robotoBold),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('disbursement_id'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-
-                  Text(disbursement.disbursementId.toString(), style: robotoBold),
-                ]),
-                const SizedBox(height: Dimensions.paddingSizeDefault),
-
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('status'.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall)),
-
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: Dimensions.paddingSizeDefault, vertical: Dimensions.paddingSizeExtraSmall),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                      color: disbursement.status == 'pending' ? Colors.blue.withValues(alpha: 0.1) : disbursement.status == 'completed' ? Colors.green.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
-                    ),
-                    child: Text(disbursement.status!.tr, style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: disbursement.status == 'pending' ? Colors.blue : disbursement.status == 'completed' ? Colors.green : Colors.red)),
-                  ),
-                ]),
-
+    final theme = Theme.of(context);
+    final amount = disbursement.disbursementAmount;
+    final details = [
+      (
+        'payment_method',
+        disbursement.withdrawMethod?.methodName ?? 'payment_method_deleted'.tr
+      ),
+      if (amount != null) ('amount', PriceConverterHelper.convertPrice(amount)),
+      if (disbursement.disbursementId != null)
+        ('disbursement_id', '#${disbursement.disbursementId}'),
+      if (disbursement.status?.isNotEmpty == true)
+        ('status', disbursement.status!.tr),
+    ];
+    return SingleChildScrollView(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(
+                    child: Text('payment_information'.tr,
+                        style: theme.textTheme.titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800))),
+                IconButton(
+                    tooltip:
+                        MaterialLocalizations.of(context).closeButtonTooltip,
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.close)),
               ]),
-            ),
-
-          ]),
-        ),
-
-      ]),
-    );
+              for (final detail in details)
+                Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(detail.$1.tr,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant)),
+                          Text(detail.$2, style: theme.textTheme.titleMedium),
+                        ])),
+              if (disbursement.status == 'completed')
+                Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Text(
+                        'you_payment_has_been_completed_your_will_receive_the_amount_within_7_day_please_wait_till_then'
+                            .tr,
+                        style: theme.textTheme.bodyMedium)),
+            ]));
   }
 }

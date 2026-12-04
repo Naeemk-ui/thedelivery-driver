@@ -170,59 +170,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 TitleWidget(title: 'earnings'.tr),
                 const SizedBox(height: Dimensions.paddingSizeExtraSmall),
 
-                Container(
-                  padding: const EdgeInsets.all(Dimensions.paddingSizeLarge),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(Dimensions.radiusSmall),
-                    color: Theme.of(context).primaryColor,
-                  ),
-                  child: Column(children: [
-
-                    Row(mainAxisAlignment: MainAxisAlignment.start, children: [
-
-                      const SizedBox(width: Dimensions.paddingSizeSmall),
-                      Image.asset(Images.wallet, width: 60, height: 60),
-                      const SizedBox(width: Dimensions.paddingSizeLarge),
-
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-
-                        Text(
-                          'balance'.tr,
-                          style: robotoMedium.copyWith(fontSize: Dimensions.fontSizeSmall, color: Theme.of(context).cardColor),
-                        ),
-                        const SizedBox(height: Dimensions.paddingSizeSmall),
-
-                        profileController.profileModel != null ? Text(
-                          PriceConverterHelper.convertPrice(profileController.profileModel!.balance),
-                          style: robotoBold.copyWith(fontSize: 24, color: Theme.of(context).cardColor),
-                          maxLines: 1, overflow: TextOverflow.ellipsis,
-                        ) : Container(height: 30, width: 60, color: Colors.white),
-
-                      ])),
-                    ]),
-                    const SizedBox(height: 30),
-                    Row(children: [
-
-                      EarningWidget(
-                        title: 'today'.tr,
-                        amount: profileController.profileModel?.todaysEarning,
-                      ),
-                      Container(height: 30, width: 1, color: Theme.of(context).cardColor),
-
-                      EarningWidget(
-                        title: 'this_week'.tr,
-                        amount: profileController.profileModel?.thisWeekEarning,
-                      ),
-                      Container(height: 30, width: 1, color: Theme.of(context).cardColor),
-
-                      EarningWidget(
-                        title: 'this_month'.tr,
-                        amount: profileController.profileModel?.thisMonthEarning,
-                      ),
-
-                    ]),
-
-                  ]),
+                EarningWidget(
+                  balance: profileController.profileModel?.balance,
+                  today: profileController.profileModel?.todaysEarning,
+                  week: profileController.profileModel?.thisWeekEarning,
+                  month: profileController.profileModel?.thisMonthEarning,
                 ),
                 const SizedBox(height: Dimensions.paddingSizeDefault),
               ]) : const SizedBox(),
