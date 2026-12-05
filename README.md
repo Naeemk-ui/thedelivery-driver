@@ -1,8 +1,8 @@
 # The Delivery Driver app
 
 Flutter source for the iOS and Android driver app. Build both platforms from
-the same source under [Naeemk-ui](https://github.com/Naeemk-ui). The signed
-Android source at this handoff is `3.9.5+56`.
+the same source under [Naeemk-ui](https://github.com/Naeemk-ui). Current source is
+`3.9.6+57`. The last signed Android release from the UI update is `3.9.5+56`.
 
 | App | GitHub source |
 |---|---|
@@ -70,3 +70,15 @@ the same pull request.
 
 [Apple SDK requirements](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a)
  · [Flutter iOS release guide](https://docs.flutter.dev/deployment/ios)
+
+## Verify signup measurement
+
+The app records Firebase `sign_up` after the server accepts a new registration,
+with `method=driver`. The event carries no contact details or document data.
+Before using it as an Ads conversion, confirm `first_open` and `sign_up` arrive
+on this bundle ID's Firebase iOS stream. Test in Firebase DebugView using a test
+environment first. Verify the Firebase app's App Store ID is `6743215798`.
+Import the matching events in Google Ads. Use installs for bidding and the
+signup event for reporting until there is enough registration history.
+
+[Firebase Analytics DebugView](https://firebase.google.com/docs/analytics/debugview)

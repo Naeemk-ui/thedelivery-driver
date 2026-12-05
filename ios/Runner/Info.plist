@@ -74,5 +74,9 @@
     <false/>
     <key>NSUserTrackingUsageDescription</key>
     <string>This identifier helps us optimize driver routes and improve app performance for your region.</string>
+    <key>GOOGLE_ANALYTICS_DEFAULT_ALLOW_AD_PERSONALIZATION_SIGNALS</key>
+    <false/>
+    <key>GOOGLE_ANALYTICS_IDFA_COLLECTION_ENABLED</key>
+    <false/>
 </dict>
 </plist>

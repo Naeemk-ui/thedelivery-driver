@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:sixam_mart_delivery/helper/registration_analytics.dart';
 import 'package:sixam_mart_delivery/features/auth/domain/models/delivery_man_body_model.dart';
 import 'package:sixam_mart_delivery/common/models/response_model.dart';
 import 'package:sixam_mart_delivery/features/auth/domain/models/vehicle_model.dart';
@@ -137,6 +139,7 @@ class AuthController extends GetxController implements GetxService {
       final isSuccess = await authServiceInterface.registerDeliveryMan(
           deliveryManBody, multiParts);
       if (isSuccess) {
+        unawaited(logSuccessfulRegistration());
         Get.offAllNamed(RouteHelper.getSignInRoute());
         showCustomSnackBar('Application received. Sign in to check your verification status.', isError: false);
       }

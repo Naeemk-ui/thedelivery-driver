@@ -21,7 +21,9 @@ class AuthRepository implements AuthRepositoryInterface {
   @override
   Future<bool> registerDeliveryMan(DeliveryManBodyModel deliveryManBody, List<MultipartBody> multiParts) async {
     Response response = await apiClient.postMultipartData(AppConstants.dmRegisterUri, deliveryManBody.toJson(), multiParts);
-    return (response.statusCode == 200);
+    final body = response.body;
+    return response.statusCode == 200 && body is Map &&
+        body['errors'] == null && body['message'] is String;
   }
 
   @override
