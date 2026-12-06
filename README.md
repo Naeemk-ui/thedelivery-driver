@@ -43,6 +43,9 @@ branches, and pull the merged `main` before starting another build.
 
 - Use Flutter **3.47.2**, CocoaPods and Xcode **26 or later** with the iOS 26
   SDK or later. Check the iOS section of `flutter doctor -v`.
+- Flutter 3.47 requires **iOS 15 or later** on devices. This project uses
+  CocoaPods for its native dependencies and keeps the resolved pods in
+  `ios/Podfile.lock`.
 - In Xcode, open `ios/Runner.xcworkspace` and select the shared `Runner` scheme.
   Use Apple Developer team `6LVL9GD9ZH` and bundle ID
   `com.thedelivery.driver-app`. Use the existing
